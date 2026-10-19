@@ -1,0 +1,159 @@
+// Esquema de datos de GOCTA.
+// Separación conceptual:
+//  - Blog público (Post, Category): artículos institucionales.
+//  - SGC (Incident, KnowledgeCard, Alert): conocimiento técnico sobre incidentes del SGCM.
+//  - El SGCM (sistema de citas) es externo y NO se modela aquí. No se almacenan datos clínicos.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum IncidentStatus {
+  PENDING
+  RESOLVED
+}
+
+enum CardStatus {
+  PROPOSAL
+  REVIEW
+  APPROVED
+  CORRECTED
+  REJECTED
+}
+
+enum AlertLevel {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(60)
+  name         String   @db.VarChar(120)
+  passwordHash String   @db.VarChar(100)
+  role         Role     @default(ADMIN)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(120)
+  slug      String   @unique @db.VarChar(140)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  posts     Post[]
+}
+
+model Post {
+  id              Int        @id @default(autoincrement())
+  title           String     @db.VarChar(200)
+  slug            String     @unique @db.VarChar(220)
+  excerpt         String     @db.Text
+  categoryId      Int
+  category        Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tags            Json
+  author          String     @db.VarChar(120)
+  coverImage      String     @db.VarChar(1000)
+  contentMarkdown String     @db.LongText
+  status          PostStatus @default(DRAFT)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  publishedAt     DateTime?
+
+  @@index([status, publishedAt])
+}
+
+// Contenido editable de la landing (registro único id = 1).
+model SiteSettings {
+  id           Int      @id @default(1)
+  brand        String   @db.VarChar(60)
+  heroEyebrow  String   @db.VarChar(200)
+  heroTitle    String   @db.VarChar(300)
+  heroSubtitle String   @db.Text
+  aboutTitle   String   @db.VarChar(300)
+  aboutBody    String   @db.Text
+  projectTitle String   @db.VarChar(300)
+  projectBody  String   @db.Text
+  contactEmail String   @db.VarChar(200)
+  heroImage    String   @db.VarChar(1000)
+  updatedAt    DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(120)
+  email     String   @db.VarChar(200)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Incident {
+  id                String          @id @db.VarChar(40) // p. ej. INC-01
+  module            String          @db.VarChar(60)
+  metricPattern     String          @db.Text
+  logPattern        String          @db.Text
+  httpCode          String          @db.VarChar(10)
+  symptom           String          @db.Text
+  rootCause         String          @db.Text
+  resolution        String          @db.Text
+  resolutionMinutes Int             @default(0)
+  status            IncidentStatus  @default(PENDING)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  cards             KnowledgeCard[]
+
+  @@index([module])
+}
+
+model KnowledgeCard {
+  id                String     @id @db.VarChar(40) // p. ej. TC-01
+  incidentId        String     @db.VarChar(40)
+  incident          Incident   @relation(fields: [incidentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  detectedPattern   String     @db.Text
+  probableCause     String     @db.Text
+  recommendedAction String     @db.Text
+  confidence        Float      @default(0.5)
+  similarCases      Int        @default(0)
+  status            CardStatus @default(PROPOSAL)
+  validator         String     @default("") @db.VarChar(120)
+  validatedAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([status])
+}
+
+// Alertas demostrativas: NO provienen de monitoreo real.
+model Alert {
+  id        String     @id @db.VarChar(40)
+  level     AlertLevel @default(INFO)
+  title     String     @db.VarChar(200)
+  detail    String     @db.Text
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+}
+
+// Marca de ejecución del seeder de contenido demostrativo.
+model SeedState {
+  key       String   @id @db.VarChar(60)
+  appliedAt DateTime @default(now())
+}

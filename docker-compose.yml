@@ -1,0 +1,75 @@
+# GOCTA — Stack compatible con Portainer (Stacks → Repository / Web editor).
+# Todas las credenciales provienen de variables de entorno (.env o variables del Stack en Portainer).
+
+name: gocta
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${MYSQL_DATABASE:?Defina MYSQL_DATABASE}
+      MARIADB_USER: ${MYSQL_USER:?Defina MYSQL_USER}
+      MARIADB_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD}
+      TZ: ${TZ:-America/Lima}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    # Sin "ports": MariaDB solo es accesible dentro de la red Docker.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - gocta
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: gocta-backend:latest
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      BACKEND_PORT: ${BACKEND_PORT:-18083}
+      DATABASE_URL: ${DATABASE_URL:-mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mariadb:3306/${MYSQL_DATABASE}}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://gocta.techinnovats.com,https://gocta.techinnovats.com,http://localhost:18082}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-gocta2026}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador GOCTA}
+      RUN_SEED: ${RUN_SEED:-true}
+      TZ: ${TZ:-America/Lima}
+    ports:
+      - "18083:18083"
+    networks:
+      - gocta
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+    image: gocta-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "18082:80"
+    networks:
+      - gocta
+
+volumes:
+  mariadb_data:
+
+networks:
+  gocta:
+    driver: bridge

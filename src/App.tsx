@@ -1,0 +1,31 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Toaster } from 'sonner'
+import { DataProvider } from './context/DataContext'
+import { AdminLayout, PublicLayout } from './components/Layouts'
+import { BlogPage, BlogPostPage, HomePage, NotFoundPage } from './pages/PublicPages'
+import { AdminBlogPage, AdminDashboard, BlogEditorPage, CardsPage, CategoriesPage, ContentEditorPage, IncidentsPage, LoginPage, ProtectedRoute, RunbookPage, SettingsPage, SgcDashboardPage } from './pages/AdminPages'
+
+export default function App() {
+  return <DataProvider><BrowserRouter><Routes>
+    <Route element={<PublicLayout />}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/blog" element={<BlogPage />} />
+      <Route path="/blog/:slug" element={<BlogPostPage />} />
+    </Route>
+    <Route path="/admin/login" element={<LoginPage />} />
+    <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
+      <Route index element={<AdminDashboard />} />
+      <Route path="contenido" element={<ContentEditorPage />} />
+      <Route path="blog" element={<AdminBlogPage />} />
+      <Route path="blog/nuevo" element={<BlogEditorPage />} />
+      <Route path="blog/:id/editar" element={<BlogEditorPage />} />
+      <Route path="categorias" element={<CategoriesPage />} />
+      <Route path="sgc" element={<SgcDashboardPage />} />
+      <Route path="incidentes" element={<IncidentsPage />} />
+      <Route path="tarjetas" element={<CardsPage />} />
+      <Route path="runbook" element={<RunbookPage />} />
+      <Route path="configuracion" element={<SettingsPage />} />
+    </Route>
+    <Route path="*" element={<PublicLayout />}><Route path="*" element={<NotFoundPage />} /></Route>
+  </Routes></BrowserRouter><Toaster richColors position="top-right" /></DataProvider>
+}

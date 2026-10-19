@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; background: #fff; }
+button, a { -webkit-tap-highlight-color: transparent; }
+
+@layer components {
+  .section-kicker { @apply mb-3 text-xs font-black uppercase tracking-[.18em] text-sky-700; }
+  .section-title { @apply font-display text-3xl font-extrabold leading-tight tracking-tight text-ink md:text-4xl; }
+  .feature-card { @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-soft; }
+  .feature-card h3 { @apply mt-8 text-lg font-bold text-ink; }
+  .feature-card p { @apply mt-2 text-sm leading-6 text-slate-500; }
+  .admin-card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-soft lg:p-6; }
+  .card-title { @apply text-lg font-bold text-ink; }
+  .quick-action { @apply flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-bold text-ink transition hover:border-sky-300 hover:bg-sky-50; }
+  .quick-action svg { @apply text-ocean; }
+  .icon-button { @apply inline-grid size-9 place-items-center rounded-lg text-slate-600 transition hover:bg-slate-100; }
+  .field-label { @apply font-bold uppercase tracking-wider text-slate-400; }
+  .data-table { @apply w-full min-w-[760px] text-left text-sm; }
+  .data-table th { @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-black uppercase tracking-wider text-slate-500; }
+  .data-table td { @apply border-b border-slate-100 px-4 py-4 align-middle text-slate-600; }
+  .data-table tbody tr { @apply transition hover:bg-sky-50/50; }
+}
+
+.prose { color: #334155; font-size: 1.05rem; line-height: 1.8; }
+.prose h1, .prose h2, .prose h3 { color: #102a43; font-family: Manrope, Inter, sans-serif; font-weight: 800; line-height: 1.25; margin: 2em 0 .65em; }
+.prose h1 { font-size: 2.3rem; }.prose h2 { font-size: 1.65rem; }.prose h3 { font-size: 1.3rem; }
+.prose p, .prose ul, .prose ol, .prose blockquote, .prose table, .prose pre { margin: 1.25em 0; }
+.prose ul { list-style: disc; padding-left: 1.5rem; }.prose ol { list-style: decimal; padding-left: 1.5rem; }
+.prose a { color: #075985; text-decoration: underline; }.prose strong { color: #102a43; }
+.prose blockquote { border-left: 4px solid #0f766e; background: #f0fdfa; padding: 1rem 1.25rem; border-radius: 0 1rem 1rem 0; color: #115e59; }
+.prose pre { overflow-x: auto; border-radius: 1rem; background: #0f172a; padding: 1.25rem; color: #e2e8f0; }
+.prose code:not(pre code) { border-radius: .35rem; background: #e2e8f0; padding: .15rem .35rem; font-size: .9em; }
+.prose table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid #cbd5e1; padding: .65rem .8rem; text-align: left; }.prose th { background: #f1f5f9; color: #102a43; }
+
+.wmde-markdown-var { --color-canvas-default: #fff; }
+
+@media (max-width: 640px) { .prose { font-size: 1rem; }.prose h1 { font-size: 1.9rem; } }
