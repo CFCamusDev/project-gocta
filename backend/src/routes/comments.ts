@@ -71,14 +71,14 @@ publicCommentsRouter.post('/blog/posts/:slug/comments', optionalReader, asyncHan
   let data: Prisma.CommentUncheckedCreateInput
   if (req.reader) {
     const input = readerCommentSchema.parse(req.body)
-    if (input.website) throw new HttpError(400, 'SPAM_DETECTED', 'Comentario rechazado')
+    if (input.website) { console.warn(`[comments] honeypot activado (lector ${req.reader.id})`); throw new HttpError(400, 'SPAM_DETECTED', 'Comentario rechazado por el filtro anti-spam') }
     const reader = await prisma.reader.findUnique({ where: { id: req.reader.id } })
     if (!reader || !reader.active) throw new HttpError(401, 'INVALID_TOKEN', 'La cuenta de lector no está disponible')
     data = { postId: post.id, readerId: reader.id, authorName: reader.name, authorEmail: reader.email, content: input.content }
   } else {
     const input = guestCommentSchema.parse(req.body)
     // Campo trampa (honeypot): los humanos no lo ven ni lo completan.
-    if (input.website) throw new HttpError(400, 'SPAM_DETECTED', 'Comentario rechazado')
+    if (input.website) { console.warn('[comments] honeypot activado (invitado)'); throw new HttpError(400, 'SPAM_DETECTED', 'Comentario rechazado por el filtro anti-spam') }
     data = { postId: post.id, authorName: input.authorName, authorEmail: input.authorEmail, content: input.content }
   }
   const comment = await prisma.comment.create({ data })

@@ -16,6 +16,7 @@ export const asyncHandler = (fn: (req: Request, res: Response, next: NextFunctio
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {
+    console.warn(`[gocta] 400 validación ${_req.method} ${_req.originalUrl}:`, JSON.stringify(err.flatten().fieldErrors))
     res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Datos de entrada inválidos', details: err.flatten() } })
     return
   }
