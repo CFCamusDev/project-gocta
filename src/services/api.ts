@@ -1,4 +1,4 @@
-import type { Alert, BlogPost, CardStatus, Category, ContactMessage, Incident, KnowledgeCard, RunbookEntry, SiteSettings } from '../types'
+import type { Alert, BlogComment, BlogPost, CommentStatus, PublicComment, Reader, CardStatus, Category, ContactMessage, Incident, KnowledgeCard, RunbookEntry, SiteSettings } from '../types'
 
 /** URL base del API. Vacía => rutas relativas (/api) atendidas por el proxy Nginx o el proxy de Vite. */
 export const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
@@ -16,6 +16,14 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message) }
 }
 
+// Sesión del lector del blog (independiente de la sesión administrativa).
+const READER_TOKEN_KEY = 'gocta_reader_token'
+export const readerTokenStore = {
+  get: () => { try { return localStorage.getItem(READER_TOKEN_KEY) } catch { return null } },
+  set: (token: string) => { try { localStorage.setItem(READER_TOKEN_KEY, token) } catch { /* solo en memoria */ } },
+  clear: () => { try { localStorage.removeItem(READER_TOKEN_KEY) } catch { /* ignorar */ } },
+}
+
 let onUnauthorized: (() => void) | null = null
 export const setUnauthorizedHandler = (handler: (() => void) | null) => { onUnauthorized = handler }
 
@@ -25,11 +33,13 @@ const describeValidation = (details: unknown) => {
   return Object.entries(fieldErrors).map(([field, errors]) => `${field}: ${errors.join(', ')}`).join(' · ')
 }
 
-async function request<T>(path: string, options: RequestInit & { auth?: boolean } = {}): Promise<T> {
+async function request<T>(path: string, options: RequestInit & { auth?: boolean; reader?: boolean } = {}): Promise<T> {
   const headers = new Headers(options.headers)
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const token = tokenStore.get()
   if (options.auth && token) headers.set('Authorization', `Bearer ${token}`)
+  const readerToken = readerTokenStore.get()
+  if (options.reader && readerToken) headers.set('Authorization', `Bearer ${readerToken}`)
   let response: Response
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, headers })
@@ -78,6 +88,8 @@ const fromCard = (c: KnowledgeCard) => ({
   recommendedAction: c.recommendedAction, confidence: c.confidence, similarCases: c.similarCases,
 })
 const toAlert = (a: AlertDto): Alert => ({ ...a, level: a.level.toLowerCase() as Alert['level'] })
+interface CommentDto { id: number; postId: number; post?: { id: number; title: string; slug: string } | null; readerId?: number | null; authorName: string; authorEmail: string; content: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; reviewedBy?: string | null; reviewedAt?: string | null; createdAt: string }
+const toComment = (c: CommentDto): BlogComment => ({ ...c, id: String(c.id), postId: String(c.postId), post: c.post ? { ...c.post, id: String(c.post.id) } : null, status: c.status.toLowerCase() as CommentStatus })
 const toMessage = (m: MessageDto): ContactMessage => ({ ...m, id: String(m.id) })
 
 export interface PostQuery { q?: string; category?: string; order?: 'new' | 'old'; page?: number; limit?: number }
@@ -108,6 +120,15 @@ export const api = {
     return { post: toPost(res.data), related: res.related.map(toPost) }
   },
   sendContact: (message: { name: string; email: string; message: string }) => request('/api/contact-messages', { method: 'POST', body: json(message) }),
+
+  // ----- Comentarios y lectores -----
+  getComments: async (slug: string): Promise<PublicComment[]> =>
+    (await request<{ data: Array<Omit<PublicComment, 'id'> & { id: number }> }>(`/api/blog/posts/${encodeURIComponent(slug)}/comments`)).data.map((c) => ({ ...c, id: String(c.id) })),
+  sendComment: (slug: string, body: { content: string; authorName?: string; authorEmail?: string; website?: string }, asReader: boolean) =>
+    request<{ data: { id: number; status: string; message: string } }>(`/api/blog/posts/${encodeURIComponent(slug)}/comments`, { method: 'POST', reader: asReader, body: json(body) }),
+  readerRegister: async (body: { name: string; email: string; password: string }) => (await request<{ data: { token: string; reader: Reader } }>('/api/readers/register', { method: 'POST', body: json(body) })).data,
+  readerLogin: async (body: { email: string; password: string }) => (await request<{ data: { token: string; reader: Reader } }>('/api/readers/login', { method: 'POST', body: json(body) })).data,
+  readerMe: async () => (await request<{ data: Reader }>('/api/readers/me', { reader: true })).data,
 
   // ----- Autenticación -----
   login: async (username: string, password: string) => (await request<{ data: { token: string; user: AuthUser } }>('/api/auth/login', { method: 'POST', body: json({ username, password }) })).data,
@@ -147,6 +168,11 @@ export const api = {
   getRunbook: async (params: { q?: string; module?: string }): Promise<RunbookEntry[]> =>
     (await request<{ data: CardDto[] }>(`/api/admin/runbook${qs(params)}`, { auth: true })).data.map((c) => ({ ...toCard(c), incident: c.incident ? toIncident(c.incident) : undefined })),
   getAlerts: async () => (await request<{ data: AlertDto[] }>('/api/admin/alerts', { auth: true })).data.map(toAlert),
+
+  // ----- Moderación de comentarios -----
+  getAdminComments: async (status?: CommentStatus) => (await request<{ data: CommentDto[] }>(`/api/admin/comments${qs({ status: status?.toUpperCase() })}`, { auth: true })).data.map(toComment),
+  commentAction: async (id: string, action: 'approve' | 'reject' | 'pending') => toComment((await request<{ data: CommentDto }>(`/api/admin/comments/${id}/${action}`, { method: 'POST', auth: true })).data),
+  deleteComment: (id: string) => request<void>(`/api/admin/comments/${id}`, { method: 'DELETE', auth: true }),
 
   // ----- Respaldo -----
   exportBackup: () => request<unknown>('/api/admin/backup/export', { auth: true }),

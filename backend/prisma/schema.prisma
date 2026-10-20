@@ -78,6 +78,7 @@ model Post {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   publishedAt     DateTime?
+  comments        Comment[]
 
   @@index([status, publishedAt])
 }
@@ -156,4 +157,42 @@ model Alert {
 model SeedState {
   key       String   @id @db.VarChar(60)
   appliedAt DateTime @default(now())
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Lectores registrados del blog público (independientes de los usuarios administrativos).
+model Reader {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(120)
+  email        String    @unique @db.VarChar(200)
+  passwordHash String    @db.VarChar(100)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  comments     Comment[]
+}
+
+// Comentarios del blog: se publican solo tras la revisión administrativa.
+model Comment {
+  id          Int           @id @default(autoincrement())
+  postId      Int
+  post        Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  readerId    Int?
+  reader      Reader?       @relation(fields: [readerId], references: [id], onDelete: SetNull)
+  authorName  String        @db.VarChar(120)
+  authorEmail String        @db.VarChar(200)
+  content     String        @db.Text
+  status      CommentStatus @default(PENDING)
+  reviewedBy  String?       @db.VarChar(120)
+  reviewedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([postId, status])
+  @@index([status, createdAt])
 }

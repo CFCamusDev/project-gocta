@@ -158,6 +158,18 @@ Respuestas JSON con forma `{ "data": ... }`. Errores: `{ "error": { "code", "mes
 | GET | `/api/site-settings` | Contenido editable de la landing |
 | POST | `/api/contact-messages` | `{ name, email, message }` |
 
+### Comentarios del blog y lectores
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/blog/posts/:slug/comments` | Solo comentarios **aprobados** (sin correo del autor) |
+| POST | `/api/blog/posts/:slug/comments` | Invitado: `{ authorName, authorEmail, content }`. Lector autenticado (Bearer de lector): `{ content }`. Siempre queda `PENDING` |
+| POST | `/api/readers/register` | `{ name, email, password }` → `{ token, reader }` |
+| POST | `/api/readers/login` | `{ email, password }` → `{ token, reader }` |
+| GET | `/api/readers/me` | Lector del token |
+
+Los lectores son una tabla independiente de los administradores, y los tokens llevan un tipo (`admin` / `reader`): un token de lector no da acceso al panel. El formulario incluye un campo trampa (honeypot) contra spam básico.
+
 ### Autenticación
 
 | Método | Ruta | Descripción |
@@ -183,6 +195,9 @@ Respuestas JSON con forma `{ "data": ... }`. Errores: `{ "error": { "code", "mes
 | POST | `/api/admin/knowledge-cards/:id/approve\|correct\|review\|reject` | Flujo de validación humana (registra validador y fecha) |
 | GET | `/api/admin/runbook?q=&module=` | **Solo tarjetas aprobadas**; busca en síntomas, causas, acciones y módulos |
 | GET | `/api/admin/alerts` | Alertas demostrativas |
+| GET | `/api/admin/comments?status=PENDING\|APPROVED\|REJECTED&q=` | Moderación de comentarios |
+| POST | `/api/admin/comments/:id/approve\|reject\|pending` | Aprobar (se publica), rechazar o devolver a pendiente |
+| DELETE | `/api/admin/comments/:id` | Eliminar comentario |
 | GET | `/api/admin/backup/export` | Respaldo JSON (sin usuarios ni contraseñas) |
 | POST | `/api/admin/backup/import` | Importa respaldo (rol ADMIN). Acepta también respaldos de la versión anterior basada en localStorage |
 | POST | `/api/admin/backup/reset` | Restablece el contenido demostrativo (rol ADMIN) |
@@ -198,7 +213,8 @@ Respuestas JSON con forma `{ "data": ... }`. Errores: `{ "error": { "code", "mes
    ```
 
 3. Confirme la carpeta generada en `backend/prisma/migrations/` en el repositorio.
-4. En producción se aplica automáticamente con `prisma migrate deploy` al reiniciar el backend. **No** use `prisma db push` en producción.
+4. Migraciones existentes: `20261019000000_init` (modelo base) y `20261020000000_blog_comments` (tablas `Reader` y `Comment`).
+5. En producción se aplica automáticamente con `prisma migrate deploy` al reiniciar el backend. **No** use `prisma db push` en producción.
 
 ## 8. Ejecutar seeders manualmente
 
@@ -213,7 +229,7 @@ El seeder es idempotente: usa `upsert`, no sobrescribe cambios y registra en la 
 - Use HTTPS en producción (terminación TLS en el proxy inverso) y actualice `CORS_ORIGINS` / `VITE_API_URL` a `https://`.
 - Cambie `ADMIN_PASSWORD`, `MYSQL_*` y use un `JWT_SECRET` largo y aleatorio. No suba `.env` al repositorio.
 - El token JWT se guarda en `localStorage` del navegador (solo la sesión, no datos de negocio); es vulnerable a XSS. El Markdown se renderiza con `rehype-sanitize`, pero para producción real considere cookies `HttpOnly`.
-- No hay limitación de intentos de login (rate limiting), recuperación de contraseña ni gestión de usuarios desde la interfaz.
+- No hay limitación de intentos de login ni de envío de comentarios (rate limiting), recuperación de contraseña ni gestión de usuarios desde la interfaz.
 - MariaDB no se expone al host; si necesita acceso, use `docker compose exec mariadb mariadb -u ... -p` o un túnel SSH.
 - Realice respaldos periódicos del volumen `mariadb_data` (p. ej. `mariadb-dump`), además del respaldo JSON.
 - Las alertas, niveles de confianza y gráficos son **demostrativos**: no hay monitoreo real (Prometheus/Loki) ni modelos de ML (Isolation Forest, TF-IDF) en ejecución.

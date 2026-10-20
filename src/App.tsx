@@ -3,7 +3,7 @@ import { Toaster } from 'sonner'
 import { DataProvider } from './context/DataContext'
 import { AdminLayout, PublicLayout } from './components/Layouts'
 import { BlogPage, BlogPostPage, HomePage, NotFoundPage } from './pages/PublicPages'
-import { AdminBlogPage, AdminDashboard, BlogEditorPage, CardsPage, CategoriesPage, ContentEditorPage, IncidentsPage, LoginPage, ProtectedRoute, RunbookPage, SettingsPage, SgcDashboardPage } from './pages/AdminPages'
+import { AdminBlogPage, CommentsAdminPage, AdminDashboard, BlogEditorPage, CardsPage, CategoriesPage, ContentEditorPage, IncidentsPage, LoginPage, ProtectedRoute, RunbookPage, SettingsPage, SgcDashboardPage } from './pages/AdminPages'
 
 export default function App() {
   return <DataProvider><BrowserRouter><Routes>
@@ -20,6 +20,7 @@ export default function App() {
       <Route path="blog/nuevo" element={<BlogEditorPage />} />
       <Route path="blog/:id/editar" element={<BlogEditorPage />} />
       <Route path="categorias" element={<CategoriesPage />} />
+      <Route path="comentarios" element={<CommentsAdminPage />} />
       <Route path="sgc" element={<SgcDashboardPage />} />
       <Route path="incidentes" element={<IncidentsPage />} />
       <Route path="tarjetas" element={<CardsPage />} />

@@ -10,6 +10,7 @@ import { authRouter } from './routes/auth'
 import { adminBlogRouter } from './routes/adminBlog'
 import { adminSgcRouter } from './routes/adminSgc'
 import { adminBackupRouter } from './routes/adminBackup'
+import { adminCommentsRouter, publicCommentsRouter, readersRouter } from './routes/comments'
 
 export const createApp = () => {
   const app = express()
@@ -37,9 +38,10 @@ export const createApp = () => {
     }
   })
 
-  app.use('/api', publicRouter)
+  app.use('/api', publicRouter, publicCommentsRouter)
+  app.use('/api/readers', readersRouter)
   app.use('/api/auth', authRouter)
-  app.use('/api/admin', requireAuth, adminBlogRouter, adminSgcRouter, adminBackupRouter)
+  app.use('/api/admin', requireAuth, adminBlogRouter, adminSgcRouter, adminBackupRouter, adminCommentsRouter)
 
   app.use((_req, _res, next) => next(new HttpError(404, 'NOT_FOUND', 'Ruta no encontrada')))
   app.use(errorHandler)

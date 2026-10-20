@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity, Archive, BookOpen, ChevronRight, FileText, Gauge, Home, LayoutDashboard, LogOut, Menu, Newspaper, Settings, ShieldCheck, X } from 'lucide-react'
+import { Activity, Archive, MessagesSquare, BookOpen, ChevronRight, FileText, Gauge, Home, LayoutDashboard, LogOut, Menu, Newspaper, Settings, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import { ErrorState } from './Common'
@@ -30,6 +30,7 @@ const adminNav = [
   { to: '/admin/contenido', label: 'Contenido web', icon: Home },
   { to: '/admin/blog', label: 'Blog', icon: Newspaper },
   { to: '/admin/categorias', label: 'Categorías', icon: Archive },
+  { to: '/admin/comentarios', label: 'Comentarios', icon: MessagesSquare },
   { to: '/admin/sgc', label: 'Dashboard SGC', icon: Gauge },
   { to: '/admin/incidentes', label: 'Incidentes', icon: Activity },
   { to: '/admin/tarjetas', label: 'Tarjetas', icon: FileText },

@@ -85,7 +85,7 @@ adminBackupRouter.post('/backup/import', requireRole('ADMIN'), asyncHandler(asyn
   if (orphan) throw new HttpError(400, 'INVALID_BACKUP', `La tarjeta ${orphan.id} referencia un incidente inexistente (${orphan.incidentId})`)
 
   await prisma.$transaction(async (tx) => {
-    await tx.knowledgeCard.deleteMany(); await tx.incident.deleteMany(); await tx.post.deleteMany(); await tx.category.deleteMany()
+    await tx.comment.deleteMany(); await tx.knowledgeCard.deleteMany(); await tx.incident.deleteMany(); await tx.post.deleteMany(); await tx.category.deleteMany()
     await tx.alert.deleteMany(); await tx.contactMessage.deleteMany()
     await tx.siteSettings.upsert({ where: { id: 1 }, update: backup.siteSettings, create: { id: 1, ...backup.siteSettings } })
     const categoryIds = new Map<string, number>()
@@ -108,7 +108,7 @@ adminBackupRouter.post('/backup/import', requireRole('ADMIN'), asyncHandler(asyn
 // Restablece el contenido demostrativo inicial (elimina cambios de negocio, conserva usuarios).
 adminBackupRouter.post('/backup/reset', requireRole('ADMIN'), asyncHandler(async (_req, res) => {
   await prisma.$transaction([
-    prisma.knowledgeCard.deleteMany(), prisma.incident.deleteMany(), prisma.post.deleteMany(), prisma.category.deleteMany(),
+    prisma.comment.deleteMany(), prisma.knowledgeCard.deleteMany(), prisma.incident.deleteMany(), prisma.post.deleteMany(), prisma.category.deleteMany(),
     prisma.alert.deleteMany(), prisma.contactMessage.deleteMany(),
   ])
   await runSeed(prisma, { force: true, log: () => undefined })

@@ -94,3 +94,28 @@ export interface AppData {
 export interface RunbookEntry extends KnowledgeCard {
   incident?: Incident
 }
+
+export type CommentStatus = 'pending' | 'approved' | 'rejected'
+
+export interface PublicComment {
+  id: string
+  authorName: string
+  content: string
+  createdAt: string
+}
+
+export interface BlogComment extends PublicComment {
+  postId: string
+  post?: { id: string; title: string; slug: string } | null
+  readerId?: number | null
+  authorEmail: string
+  status: CommentStatus
+  reviewedBy?: string | null
+  reviewedAt?: string | null
+}
+
+export interface Reader {
+  id: number
+  name: string
+  email: string
+}

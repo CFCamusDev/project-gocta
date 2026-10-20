@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { Badge, Button, DemoNotice, EmptyState, ErrorState, Field, LoadingState, Modal, Select, TextArea } from '../components/Common'
 import { useData } from '../context/DataContext'
 import { api, errorMessage, type CardAction } from '../services/api'
-import type { BlogPost, CardStatus, Incident, KnowledgeCard, PostStatus, RunbookEntry } from '../types'
+import type { BlogComment, BlogPost, CardStatus, CommentStatus, Incident, KnowledgeCard, PostStatus, RunbookEntry } from '../types'
 import { formatDate, modules, readingTime, slugify } from '../utils'
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -73,6 +73,35 @@ export function CategoriesPage() {
   const submit = async (e: React.FormEvent) => { e.preventDefault(); if (!name.trim()) return; if (categories.some((c) => c.name.toLowerCase() === name.trim().toLowerCase() && c.id !== edit)) return toast.error('La categoría ya existe'); setSaving(true); try { await saveCategory({ id: edit ?? '', name: name.trim() }); setName(''); setEdit(null); toast.success('Categoría guardada') } catch (error) { toast.error(errorMessage(error)) } finally { setSaving(false) } }
   const remove = async (id: string) => { if (!confirm('¿Eliminar la categoría?')) return; try { await deleteCategory(id); toast.success('Categoría eliminada') } catch (error) { toast.error(errorMessage(error)) } }
   return <div className="grid gap-6 lg:grid-cols-[360px_1fr]"><form onSubmit={submit} className="admin-card h-fit"><h2 className="card-title">{edit ? 'Editar categoría' : 'Nueva categoría'}</h2><div className="mt-5 grid gap-4"><Field label="Nombre" value={name} onChange={(e) => setName(e.target.value)} required /><Button type="submit" disabled={saving}>{edit ? 'Actualizar' : 'Crear categoría'}</Button>{edit && <Button variant="ghost" onClick={() => { setEdit(null); setName('') }}>Cancelar</Button>}</div></form><div className="admin-card"><h2 className="card-title">Categorías del blog</h2><div className="mt-5 divide-y divide-slate-100">{categories.map((cat) => <div key={cat.id} className="flex items-center gap-3 py-4"><div><b className="text-ink">{cat.name}</b><p className="text-xs text-slate-500">{posts.filter((p) => p.category === cat.name).length} artículos</p></div><div className="ml-auto flex gap-1"><button className="icon-button" onClick={() => { setEdit(cat.id); setName(cat.name) }}><Edit3 size={16} /></button><button className="icon-button text-red-600" onClick={() => void remove(cat.id)}><Trash2 size={16} /></button></div></div>)}</div></div></div>
+}
+
+const commentStatusLabel: Record<CommentStatus, string> = { pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado' }
+const commentTone = (status: CommentStatus): 'amber' | 'green' | 'red' => status === 'approved' ? 'green' : status === 'rejected' ? 'red' : 'amber'
+
+export function CommentsAdminPage() {
+  const [status, setStatus] = useState<CommentStatus | 'all'>('pending'); const [query, setQuery] = useState('')
+  const [comments, setComments] = useState<BlogComment[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null); const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true; setLoading(true)
+    api.getAdminComments(status === 'all' ? undefined : status)
+      .then((data) => { if (active) { setComments(data); setError(null) } })
+      .catch((err) => { if (active) setError(errorMessage(err)) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [status, attempt])
+  const act = async (comment: BlogComment, action: 'approve' | 'reject' | 'pending') => {
+    try {
+      const saved = await api.commentAction(comment.id, action)
+      setComments((list) => status === 'all' || saved.status === status ? list.map((c) => c.id === saved.id ? saved : c) : list.filter((c) => c.id !== saved.id))
+      toast.success(`Comentario ${commentStatusLabel[saved.status].toLowerCase()}`)
+    } catch (err) { toast.error(errorMessage(err)) }
+  }
+  const remove = async (comment: BlogComment) => {
+    if (!confirm('¿Eliminar definitivamente este comentario?')) return
+    try { await api.deleteComment(comment.id); setComments((list) => list.filter((c) => c.id !== comment.id)); toast.success('Comentario eliminado') } catch (err) { toast.error(errorMessage(err)) }
+  }
+  const visible = comments.filter((c) => `${c.authorName} ${c.authorEmail} ${c.content} ${c.post?.title ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+  return <div className="space-y-6"><DemoNotice>Los comentarios del blog llegan como pendientes y solo se publican al aprobarlos. El correo del autor nunca se muestra públicamente.</DemoNotice><div className="admin-card"><div className="grid gap-3 md:grid-cols-[1fr_220px]"><label className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18} /><input className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3" placeholder="Buscar por autor, correo, artículo o texto..." value={query} onChange={(e) => setQuery(e.target.value)} /></label><Select label="" value={status} onChange={(e) => setStatus(e.target.value as CommentStatus | 'all')}><option value="pending">Pendientes</option><option value="approved">Aprobados</option><option value="rejected">Rechazados</option><option value="all">Todos</option></Select></div></div>{error && <ErrorState detail={error} onRetry={() => setAttempt((n) => n + 1)} />}{loading && !comments.length && !error && <LoadingState label="Cargando comentarios..." />}<div className="grid gap-4">{visible.map((comment) => <div key={comment.id} className="admin-card"><div className="flex flex-wrap items-start gap-3"><div><div className="flex flex-wrap items-center gap-2"><b className="text-ink">{comment.authorName}</b><Badge tone={commentTone(comment.status)}>{commentStatusLabel[comment.status]}</Badge>{comment.readerId ? <Badge tone="blue">Lector registrado</Badge> : <Badge tone="slate">Invitado</Badge>}</div><p className="mt-1 text-xs text-slate-500">{comment.authorEmail} · {formatDate(comment.createdAt)}{comment.post && <> · en <Link className="font-semibold text-ocean" to={`/blog/${comment.post.slug}`}>{comment.post.title}</Link></>}</p></div><button title="Eliminar" className="icon-button ml-auto text-red-600" onClick={() => void remove(comment)}><Trash2 size={16} /></button></div><p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-700">{comment.content}</p>{comment.reviewedAt && <p className="mt-3 text-xs text-slate-400">Revisado por {comment.reviewedBy} el {formatDate(comment.reviewedAt)}</p>}<div className="mt-5 flex flex-wrap gap-2">{comment.status !== 'approved' && <Button onClick={() => void act(comment, 'approve')}><CheckCircle2 size={16} />Aprobar</Button>}{comment.status !== 'rejected' && <Button variant="danger" onClick={() => void act(comment, 'reject')}>Rechazar</Button>}{comment.status !== 'pending' && <Button variant="ghost" onClick={() => void act(comment, 'pending')}>Volver a pendiente</Button>}</div></div>)}</div>{!loading && !error && !visible.length && <EmptyState title="Sin comentarios" detail="No hay comentarios en este estado." />}</div>
 }
 
 export function SgcDashboardPage() {
