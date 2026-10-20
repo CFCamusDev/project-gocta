@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Activity, Archive, MessagesSquare, BookOpen, ChevronRight, FileText, Gauge, Home, LayoutDashboard, LogOut, Menu, Newspaper, Settings, ShieldCheck, X } from 'lucide-react'
+import { Activity, Archive, LogIn, MessagesSquare, UserPlus, BookOpen, ChevronRight, FileText, Gauge, Home, LayoutDashboard, LogOut, Menu, Newspaper, Settings, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import { ErrorState } from './Common'
+import { AccountMenu, ReaderAuthModal } from './ReaderAuth'
+import { useReader } from '../context/ReaderContext'
 
 const publicLinks = [
   ['Inicio', '/#inicio'], ['Nosotros', '/#nosotros'], ['Proyecto', '/#proyecto'], ['Beneficios', '/#beneficios'], ['Blog', '/blog'], ['Contacto', '/#contacto'],
@@ -11,17 +13,18 @@ const publicLinks = [
 export function PublicLayout() {
   const [open, setOpen] = useState(false)
   const { site } = useData()
+  const { reader, logout: readerLogout, openAuth } = useReader()
   return <div className="min-h-screen bg-white text-slate-800">
     <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 lg:px-8">
         <Link to="/" className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-ocean to-aqua text-white"><Activity size={23} /></span><span><strong className="block font-display text-lg tracking-[.18em] text-ink">{site.brand}</strong><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Centro médico · Demo académica</span></span></Link>
-        <nav className="hidden items-center gap-1 lg:flex">{publicLinks.map(([label, href]) => <a key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-sky-50 hover:text-ocean">{label}</a>)}<Link to="/admin" className="ml-2 rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-ocean">Panel administrativo</Link></nav>
+        <nav className="hidden items-center gap-1 lg:flex">{publicLinks.map(([label, href]) => <a key={href} href={href} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-sky-50 hover:text-ocean">{label}</a>)}<AccountMenu /></nav>
         <button className="rounded-xl p-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Abrir menú">{open ? <X /> : <Menu />}</button>
       </div>
-      {open && <nav className="border-t border-slate-100 bg-white p-4 lg:hidden">{publicLinks.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-50">{label}</a>)}<Link onClick={() => setOpen(false)} to="/admin" className="mt-2 block rounded-xl bg-ink px-4 py-3 text-center font-semibold text-white">Panel administrativo</Link></nav>}
+      {open && <nav className="border-t border-slate-100 bg-white p-4 lg:hidden">{publicLinks.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-50">{label}</a>)}<div className="mt-3 border-t border-slate-100 pt-3">{reader ? <><p className="px-3 text-sm">Sesión: <b className="text-ink">{reader.name}</b></p><button onClick={() => { readerLogout(); setOpen(false) }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-50"><LogOut size={17} />Cerrar sesión</button></> : <div className="grid grid-cols-2 gap-2"><button onClick={() => { openAuth('login'); setOpen(false) }} className="flex items-center justify-center gap-2 rounded-xl bg-ocean px-4 py-3 text-sm font-semibold text-white"><LogIn size={17} />Iniciar sesión</button><button onClick={() => { openAuth('register'); setOpen(false) }} className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-ink"><UserPlus size={17} />Registrarse</button></div>}<Link onClick={() => setOpen(false)} to="/admin" className="mt-2 flex items-center gap-2 rounded-lg px-3 py-3 text-sm text-slate-500 hover:bg-slate-50"><ShieldCheck size={17} />Acceso administrativo</Link></div></nav>}
     </header>
-    <main><Outlet /></main>
-    <footer className="bg-ink text-slate-300"><div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-3 lg:px-8"><div><div className="mb-3 flex items-center gap-2 text-white"><Activity /><b className="tracking-[.2em]">{site.brand}</b></div><p className="text-sm leading-6">Prototipo académico de sitio institucional y Sistema de Gestión del Conocimiento. No administra citas ni historias clínicas.</p></div><div><h3 className="mb-3 font-bold text-white">Explorar</h3><div className="grid gap-2 text-sm"><Link to="/">Sitio público</Link><Link to="/blog">Artículos</Link><Link to="/admin">Administración</Link></div></div><div><h3 className="mb-3 font-bold text-white">Alcance</h3><p className="text-sm leading-6">Los datos, alertas e indicadores del panel son demostrativos. El contenido se gestiona mediante un API REST con base de datos MariaDB.</p></div></div><div className="border-t border-white/10 px-4 py-5 text-center text-xs">© 2026 GOCTA · Proyecto universitario de Gestión del Conocimiento</div></footer>
+    <main><Outlet /></main><ReaderAuthModal />
+    <footer className="bg-ink text-slate-300"><div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-3 lg:px-8"><div><div className="mb-3 flex items-center gap-2 text-white"><Activity /><b className="tracking-[.2em]">{site.brand}</b></div><p className="text-sm leading-6">Prototipo académico de sitio institucional y Sistema de Gestión del Conocimiento. No administra citas ni historias clínicas.</p></div><div><h3 className="mb-3 font-bold text-white">Explorar</h3><div className="grid gap-2 text-sm"><Link to="/">Sitio público</Link><Link to="/blog">Artículos</Link><Link to="/admin" className="inline-flex items-center gap-2"><ShieldCheck size={15} />Panel administrativo</Link></div></div><div><h3 className="mb-3 font-bold text-white">Alcance</h3><p className="text-sm leading-6">Los datos, alertas e indicadores del panel son demostrativos. El contenido se gestiona mediante un API REST con base de datos MariaDB.</p></div></div><div className="border-t border-white/10 px-4 py-5 text-center text-xs">© 2026 GOCTA · Proyecto universitario de Gestión del Conocimiento</div></footer>
   </div>
 }
 

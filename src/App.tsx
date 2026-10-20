@@ -1,12 +1,13 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { DataProvider } from './context/DataContext'
+import { ReaderProvider } from './context/ReaderContext'
 import { AdminLayout, PublicLayout } from './components/Layouts'
 import { BlogPage, BlogPostPage, HomePage, NotFoundPage } from './pages/PublicPages'
 import { AdminBlogPage, CommentsAdminPage, AdminDashboard, BlogEditorPage, CardsPage, CategoriesPage, ContentEditorPage, IncidentsPage, LoginPage, ProtectedRoute, RunbookPage, SettingsPage, SgcDashboardPage } from './pages/AdminPages'
 
 export default function App() {
-  return <DataProvider><BrowserRouter><Routes>
+  return <DataProvider><ReaderProvider><BrowserRouter><Routes>
     <Route element={<PublicLayout />}>
       <Route path="/" element={<HomePage />} />
       <Route path="/blog" element={<BlogPage />} />
@@ -28,5 +29,5 @@ export default function App() {
       <Route path="configuracion" element={<SettingsPage />} />
     </Route>
     <Route path="*" element={<PublicLayout />}><Route path="*" element={<NotFoundPage />} /></Route>
-  </Routes></BrowserRouter><Toaster richColors position="top-right" /></DataProvider>
+  </Routes></BrowserRouter><Toaster richColors position="top-right" /></ReaderProvider></DataProvider>
 }
