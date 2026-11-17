@@ -106,6 +106,7 @@ export type CardAction = 'approve' | 'correct' | 'review' | 'reject'
 export interface AuthUser { id: number; username: string; name: string; role: 'ADMIN' | 'EDITOR' }
 
 export const api = {
+  importIncidents: (rows: unknown[]) => request<{inserted:number; skipped:number}>('/api/admin/incidents/import', {method:'POST', auth:true, body:json(rows)}),
   health: () => request<{ status: string }>('/health'),
 
   // ----- Público -----

@@ -140,6 +140,6 @@ export const seedCards: KnowledgeCard[] = seedIncidents.slice(0, 5).map((inciden
 }))
 
 export const seedAlerts: Alert[] = [
-  { id: 'alert-1', level: 'warning', title: 'Tendencia de memoria', detail: 'Indicador demostrativo basado en INC-05. No corresponde a monitoreo real.', createdAt: now, active: true },
+  { id: 'alert-1', level: 'warning', title: 'Tendencia de memoria', detail: 'INC-05: revisar el crecimiento sostenido de memoria y consultar la resolución documentada.', createdAt: now, active: true },
   { id: 'alert-2', level: 'info', title: 'Tarjeta pendiente de revisión', detail: 'TC-04 requiere decisión del responsable técnico.', createdAt: now, active: true },
 ]

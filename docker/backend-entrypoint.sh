@@ -41,7 +41,7 @@ done
 log "Migraciones aplicadas."
 
 if [ "${RUN_SEED:-true}" = "true" ]; then
-  log "3/4 Ejecutando seeders idempotentes..."
+  log "3/4 Cargando contenido inicial e histórico SGCM 2021-2025..."
   node dist/prisma/seed.js || fail "El seeder falló."
   log "Seeders completados."
 else
