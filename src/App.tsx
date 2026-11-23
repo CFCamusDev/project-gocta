@@ -5,6 +5,8 @@ import { ReaderProvider } from './context/ReaderContext'
 import { Laboratorio } from './pages/Laboratorio'
 import { ReportesSGC } from './pages/ReportesSGC'
 import { MetricasModelos } from './pages/MetricasModelos'
+import { Anticipacion } from './pages/Anticipacion'
+import { PronosticoActual } from './pages/PronosticoActual'
 import { CargaIncidentes } from './pages/CargaIncidentes'
 import { AdminLayout, PublicLayout } from './components/Layouts'
 import { BlogPage, BlogPostPage, HomePage, NotFoundPage } from './pages/PublicPages'
@@ -26,7 +28,7 @@ export default function App() {
       <Route path="blog/:id/editar" element={<BlogEditorPage />} />
       <Route path="categorias" element={<CategoriesPage />} />
       <Route path="comentarios" element={<CommentsAdminPage />} />
-      <Route path="sgc" element={<div className="space-y-6"><SgcDashboardPage /><MetricasModelos /><ReportesSGC /></div>} />
+      <Route path="sgc" element={<div className="space-y-6"><SgcDashboardPage /><PronosticoActual /><Anticipacion /><MetricasModelos /><ReportesSGC /></div>} />
       <Route path="analisis" element={<Laboratorio />} />
       <Route path="carga" element={<CargaIncidentes />} />
       <Route path="incidentes" element={<IncidentsPage />} />
